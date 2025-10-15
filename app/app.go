@@ -47,6 +47,7 @@ import (
 
 	"aincore/docs"
 	aincoremodulekeeper "aincore/x/aincore/keeper"
+	oraclemodulekeeper "aincore/x/oracle/keeper"
 )
 
 const (
@@ -101,6 +102,7 @@ type App struct {
 	// simulation manager
 	sm            *module.SimulationManager
 	AincoreKeeper aincoremodulekeeper.Keeper
+	OracleKeeper  oraclemodulekeeper.Keeper
 }
 
 func init() {
@@ -174,6 +176,7 @@ func New(
 		&app.CircuitBreakerKeeper,
 		&app.ParamsKeeper,
 		&app.AincoreKeeper,
+		&app.OracleKeeper,
 	); err != nil {
 		panic(err)
 	}

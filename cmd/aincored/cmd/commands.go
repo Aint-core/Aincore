@@ -22,7 +22,9 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/module"
 	authcmd "github.com/cosmos/cosmos-sdk/x/auth/client/cli"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
-	genutilcli "github.com/cosmos/cosmos-sdk/x/genutil/client/cli"
+    genutilcli "github.com/cosmos/cosmos-sdk/x/genutil/client/cli"
+    genutiltypes "github.com/cosmos/cosmos-sdk/x/genutil/types"
+    "github.com/cosmos/cosmos-sdk/codec/address"
 
 	"aincore/app"
 )
@@ -42,11 +44,24 @@ func initRootCmd(
 		snapshot.Cmd(newApp),
 	)
 
+	
+
+	addrCodec := address.NewBech32Codec(app.AccountAddressPrefix)
+	
+
+	balanceIterator := banktypes.GenesisBalancesIterator{}
+
+	rootCmd.AddCommand(
+		genutilcli.CollectGenTxsCmd(balanceIterator, app.DefaultNodeHome, genutiltypes.DefaultMessageValidator, addrCodec),
+		genutilcli.MigrateGenesisCmd(genutiltypes.MigrationMap{}),
+		genutilcli.GenTxCmd(basicManager, txConfig, balanceIterator, app.DefaultNodeHome, addrCodec),
+		genutilcli.AddGenesisAccountCmd(app.DefaultNodeHome, addrCodec),
+	)
+
 	server.AddCommandsWithStartCmdOptions(rootCmd, app.DefaultNodeHome, newApp, appExport, server.StartCmdOptions{
 		AddFlags: addModuleInitFlags,
 	})
 
-	// add keybase, auxiliary RPC, query, genesis, and tx child commands
 	rootCmd.AddCommand(
 		server.StatusCommand(),
 		genutilcli.Commands(txConfig, basicManager, app.DefaultNodeHome),
@@ -56,9 +71,8 @@ func initRootCmd(
 	)
 }
 
-// addModuleInitFlags adds more flags to the start command.
-func addModuleInitFlags(startCmd *cobra.Command) {
-}
+
+func addModuleInitFlags(startCmd *cobra.Command) {}
 
 func queryCommand() *cobra.Command {
 	cmd := &cobra.Command{
@@ -108,7 +122,6 @@ func txCommand() *cobra.Command {
 	return cmd
 }
 
-// newApp creates the application
 func newApp(
 	logger log.Logger,
 	db dbm.DB,
@@ -116,7 +129,6 @@ func newApp(
 	appOpts servertypes.AppOptions,
 ) servertypes.Application {
 	baseappOptions := server.DefaultBaseappOptions(appOpts)
-
 	return app.New(
 		logger, db, traceStore, true,
 		appOpts,
@@ -124,7 +136,6 @@ func newApp(
 	)
 }
 
-// appExport creates a new app (optionally at a given height) and exports state.
 func appExport(
 	logger log.Logger,
 	db dbm.DB,
@@ -137,8 +148,6 @@ func appExport(
 ) (servertypes.ExportedApp, error) {
 	var bApp *app.App
 
-	// this check is necessary as we use the flag in x/upgrade.
-	// we can exit more gracefully by checking the flag here.
 	homePath, ok := appOpts.Get(flags.FlagHome).(string)
 	if !ok || homePath == "" {
 		return servertypes.ExportedApp{}, errors.New("application home not set")
